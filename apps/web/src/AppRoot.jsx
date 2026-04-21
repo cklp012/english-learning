@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import WordbookLibraryScreen from "./WordbookLibraryScreen";
+import WordbookWorkspace from "./WordbookWorkspace";
 import { api, authStorage } from "./lib/api";
 
 const emptyForm = {
@@ -19,72 +19,64 @@ function AuthPage({
   const isLogin = mode === "login";
 
   return (
-    <main className="app-shell auth-shell">
-      <section className="hero auth-hero">
-        <div className="hero__copy">
-          <span className="eyebrow">American Life English</span>
-          <h1>Build natural English for studying and living in the US.</h1>
+    <main className="auth-layout">
+      <section className="auth-card">
+        <div className="auth-brand">
+          <div className="brand-lockup">
+            <span className="brand-mark">E</span>
+            <span className="brand-name">English Ledger</span>
+          </div>
+          <span className="auth-kicker">{isLogin ? "Welcome back" : "Create account"}</span>
+          <h1>{isLogin ? "Sign in to continue learning" : "Build your personal wordbook library"}</h1>
           <p>
-            Save your own wordbooks, keep review progress separate, and practice the
-            kind of English that actually shows up in campus life and everyday living.
+            A calmer, more practical way to learn English through vocabulary,
+            expressions, and review that fits everyday life.
           </p>
         </div>
 
-        <div className="panel auth-card">
-          <div className="auth-card__header">
-            <span className="eyebrow">{isLogin ? "Welcome Back" : "Create Account"}</span>
-            <h2>{isLogin ? "Log in" : "Register"}</h2>
-            <p>
-              {isLogin
-                ? "Use your email and password to continue learning."
-                : "Create an account to keep your own wordbooks and progress."}
-            </p>
-          </div>
+        {error ? <div className="notice notice--error">{error}</div> : null}
 
-          {error ? <div className="error-banner">{error}</div> : null}
+        <form className="auth-form" onSubmit={onSubmit}>
+          <label className="field-label">
+            Email
+            <input
+              className="text-input"
+              type="email"
+              value={form.email}
+              onChange={(event) => onChange("email", event.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+            />
+          </label>
 
-          <form className="auth-form" onSubmit={onSubmit}>
-            <label className="field-label">
-              Email
-              <input
-                className="text-input"
-                type="email"
-                value={form.email}
-                onChange={(event) => onChange("email", event.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-              />
-            </label>
+          <label className="field-label">
+            Password
+            <input
+              className="text-input"
+              type="password"
+              value={form.password}
+              onChange={(event) => onChange("password", event.target.value)}
+              placeholder="At least 6 characters"
+              autoComplete={isLogin ? "current-password" : "new-password"}
+            />
+          </label>
 
-            <label className="field-label">
-              Password
-              <input
-                className="text-input"
-                type="password"
-                value={form.password}
-                onChange={(event) => onChange("password", event.target.value)}
-                placeholder="At least 6 characters"
-                autoComplete={isLogin ? "current-password" : "new-password"}
-              />
-            </label>
-
-            <button type="submit" disabled={submitting}>
-              {submitting
-                ? isLogin
-                  ? "Logging in..."
-                  : "Creating account..."
-                : isLogin
-                  ? "Log in"
-                  : "Create account"}
-            </button>
-          </form>
-
-          <button type="button" className="auth-toggle" onClick={onToggle}>
-            {isLogin
-              ? "Need an account? Switch to register"
-              : "Already have an account? Switch to log in"}
+          <button type="submit" className="primary-button" disabled={submitting}>
+            {submitting
+              ? isLogin
+                ? "Logging in..."
+                : "Creating account..."
+              : isLogin
+                ? "Log in"
+                : "Create account"}
           </button>
-        </div>
+        </form>
+
+        <button type="button" className="auth-toggle" onClick={onToggle}>
+          {isLogin
+            ? "Need an account? Switch to register"
+            : "Already have an account? Switch to log in"}
+        </button>
       </section>
     </main>
   );
@@ -180,7 +172,7 @@ export default function AppRoot() {
 
   if (booting) {
     return (
-      <main className="app-shell loading-shell">
+      <main className="loading-shell">
         <p>Checking your session...</p>
       </main>
     );
@@ -203,20 +195,5 @@ export default function AppRoot() {
     );
   }
 
-  return (
-    <>
-      <div className="app-shell app-shell--tight">
-        <div className="app-topbar">
-          <div className="app-topbar__brand">
-            <span className="eyebrow">Signed In</span>
-            <strong>{user.email}</strong>
-          </div>
-          <button type="button" className="secondary-button" onClick={handleLogout}>
-            Log out
-          </button>
-        </div>
-      </div>
-      <WordbookLibraryScreen />
-    </>
-  );
+  return <WordbookWorkspace currentUser={user} onLogout={handleLogout} />;
 }
