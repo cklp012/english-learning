@@ -1,10 +1,31 @@
 import { query } from "../db/index.js";
 import { calculateNextReview } from "./srs.js";
 
-export async function recordCardReview(cardId, result, wasNew = false) {
+async function assertCardAccessible(userId, cardId) {
+  const result = await query(
+    `
+      SELECT c.id
+      FROM cards c
+      INNER JOIN scenarios s ON s.id = c.scenario_id
+      WHERE c.id = $2
+        AND (s.user_id IS NULL OR s.user_id = $1)
+    `,
+    [userId, cardId]
+  );
+
+  if (!result.rows[0]) {
+    const error = new Error("Card not found");
+    error.statusCode = 404;
+    throw error;
+  }
+}
+
+export async function recordCardReview(userId, cardId, result, wasNew = false) {
+  await assertCardAccessible(userId, cardId);
+
   const progressResult = await query(
-    "SELECT * FROM user_card_progress WHERE card_id = $1",
-    [cardId]
+    "SELECT * FROM user_card_progress WHERE user_id = $1 AND card_id = $2",
+    [userId, cardId]
   );
 
   const currentProgress = progressResult.rows[0] || null;
@@ -14,17 +35,18 @@ export async function recordCardReview(cardId, result, wasNew = false) {
     await query(
       `
         UPDATE user_card_progress
-        SET repetitions = $2,
-            ease_factor = $3,
-            interval_days = $4,
-            next_review_at = $5,
+        SET repetitions = $3,
+            ease_factor = $4,
+            interval_days = $5,
+            next_review_at = $6,
             last_reviewed_at = NOW(),
-            lapses = $6,
-            last_result = $7,
+            lapses = $7,
+            last_result = $8,
             updated_at = NOW()
-        WHERE card_id = $1
+        WHERE user_id = $1 AND card_id = $2
       `,
       [
+        userId,
         cardId,
         next.repetitions,
         next.easeFactor,
@@ -38,6 +60,7 @@ export async function recordCardReview(cardId, result, wasNew = false) {
     await query(
       `
         INSERT INTO user_card_progress (
+          user_id,
           card_id,
           repetitions,
           ease_factor,
@@ -47,9 +70,10 @@ export async function recordCardReview(cardId, result, wasNew = false) {
           lapses,
           last_result
         )
-        VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7)
+        VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8)
       `,
       [
+        userId,
         cardId,
         next.repetitions,
         next.easeFactor,
@@ -63,19 +87,21 @@ export async function recordCardReview(cardId, result, wasNew = false) {
 
   await query(
     `
-      INSERT INTO review_events (card_id, result, was_new)
-      VALUES ($1, $2, $3)
+      INSERT INTO review_events (user_id, card_id, result, was_new)
+      VALUES ($1, $2, $3, $4)
     `,
-    [cardId, result, wasNew]
+    [userId, cardId, result, wasNew]
   );
 
   return next;
 }
 
-export async function markCardState(cardId, manualState) {
+export async function markCardState(userId, cardId, manualState) {
+  await assertCardAccessible(userId, cardId);
+
   const progressResult = await query(
-    "SELECT * FROM user_card_progress WHERE card_id = $1",
-    [cardId]
+    "SELECT * FROM user_card_progress WHERE user_id = $1 AND card_id = $2",
+    [userId, cardId]
   );
 
   const currentProgress = progressResult.rows[0] || null;
@@ -90,16 +116,17 @@ export async function markCardState(cardId, manualState) {
     await query(
       `
         UPDATE user_card_progress
-        SET manual_state = $2,
+        SET manual_state = $3,
             updated_at = NOW()
-        WHERE card_id = $1
+        WHERE user_id = $1 AND card_id = $2
       `,
-      [cardId, normalizedState]
+      [userId, cardId, normalizedState]
     );
   } else {
     await query(
       `
         INSERT INTO user_card_progress (
+          user_id,
           card_id,
           repetitions,
           ease_factor,
@@ -107,9 +134,9 @@ export async function markCardState(cardId, manualState) {
           next_review_at,
           manual_state
         )
-        VALUES ($1, 0, 2.50, 0, NOW(), $2)
+        VALUES ($1, $2, 0, 2.50, 0, NOW(), $3)
       `,
-      [cardId, normalizedState]
+      [userId, cardId, normalizedState]
     );
   }
 

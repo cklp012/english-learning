@@ -34,6 +34,25 @@ input {
   padding: 28px 0 48px;
 }
 
+.app-shell--tight {
+  padding-bottom: 0;
+}
+
+.app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.app-topbar__brand,
+.auth-card__header,
+.auth-form {
+  display: grid;
+  gap: 8px;
+}
+
 .loading-shell {
   min-height: 100vh;
   display: grid;
@@ -56,6 +75,39 @@ input {
   gap: 24px;
   padding: 24px;
   margin-bottom: 20px;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  align-items: center;
+}
+
+.auth-hero {
+  align-items: stretch;
+}
+
+.auth-card {
+  align-self: stretch;
+}
+
+.auth-card__header p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.auth-form {
+  margin-top: 12px;
+}
+
+.auth-toggle {
+  border: 0;
+  background: transparent;
+  color: #9f4f2d;
+  cursor: pointer;
+  padding: 6px 0 0;
+  text-align: left;
 }
 
 .hero__copy h1,
@@ -89,6 +141,7 @@ input {
 }
 
 .hero__actions button,
+.auth-form button,
 .nav-buttons button,
 .mark-buttons button,
 .secondary-button,
@@ -397,6 +450,7 @@ input {
     padding-top: 18px;
   }
 
+  .app-topbar,
   .hero__actions,
   .panel-header,
   .card-detail__header,

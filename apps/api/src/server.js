@@ -2,6 +2,8 @@ import cors from "cors";
 import express from "express";
 import { config } from "./config.js";
 import { bootstrapDatabase } from "./services/bootstrapService.js";
+import { requireAuth } from "./middleware/auth.js";
+import { authRouter } from "./routes/authRoutes.js";
 import { sessionRouter } from "./routes/sessionRoutes.js";
 import { exerciseRouter } from "./routes/exerciseRoutes.js";
 import { aiRouter } from "./routes/aiRoutes.js";
@@ -31,13 +33,14 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use("/api/session", sessionRouter);
-app.use("/api/exercises", exerciseRouter);
-app.use("/api/ai", aiRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/session", requireAuth, sessionRouter);
+app.use("/api/exercises", requireAuth, exerciseRouter);
+app.use("/api/ai", requireAuth, aiRouter);
 
 app.use((error, _req, res, _next) => {
   console.error(error);
-  res.status(500).json({
+  res.status(error.statusCode || 500).json({
     error: "Internal server error",
     details: error.message
   });

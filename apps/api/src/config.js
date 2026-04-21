@@ -17,6 +17,7 @@ export const config = {
     "postgres://postgres:postgres@localhost:5432/english_life",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
   geminiModel: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+  jwtSecret: process.env.JWT_SECRET || "dev-only-change-me",
   webOrigin: process.env.WEB_ORIGIN || "http://localhost:5173",
   allowedOrigins: parseAllowedOrigins(
     process.env.WEB_ORIGIN || "http://localhost:5173"
